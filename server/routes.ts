@@ -1,16 +1,95 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  app.get(api.exchanges.list.path, async (req, res) => {
+    const data = await storage.getExchanges();
+    res.json(data);
+  });
+  
+  app.get(api.spreads.list.path, async (req, res) => {
+    const data = await storage.getSpreads();
+    res.json(data);
+  });
+  
+  app.get(api.trades.list.path, async (req, res) => {
+    const data = await storage.getTrades();
+    res.json(data);
+  });
+  
+  app.post(api.trades.create.path, async (req, res) => {
+    try {
+      const input = api.trades.create.input.parse(req.body);
+      const data = await storage.createTrade(input);
+      res.status(201).json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.patch(api.trades.update.path, async (req, res) => {
+    try {
+      const input = api.trades.update.input.parse(req.body);
+      const data = await storage.updateTrade(Number(req.params.id), input);
+      if (!data) {
+         return res.status(404).json({ message: 'Trade not found' });
+      }
+      res.json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+  
+  app.get(api.apiKeys.list.path, async (req, res) => {
+    const data = await storage.getApiKeys();
+    res.json(data);
+  });
+
+  app.post(api.apiKeys.create.path, async (req, res) => {
+    try {
+      const input = api.apiKeys.create.input.parse(req.body);
+      const data = await storage.createApiKey(input);
+      res.status(201).json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.delete(api.apiKeys.delete.path, async (req, res) => {
+    await storage.deleteApiKey(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // seed data
+  const existingExchanges = await storage.getExchanges();
+  if (existingExchanges.length === 0) {
+    await storage.createExchange({ name: 'Binance', status: 'online' });
+    await storage.createExchange({ name: 'Bybit', status: 'online' });
+    await storage.createExchange({ name: 'OKX', status: 'online' });
+    
+    await storage.createSpread({ pair: 'BTC/USDT', exchange1: 'Binance', exchange2: 'Bybit', spreadPercent: '0.15' });
+    await storage.createSpread({ pair: 'ETH/USDT', exchange1: 'OKX', exchange2: 'Binance', spreadPercent: '0.22' });
+    await storage.createSpread({ pair: 'SOL/USDT', exchange1: 'Bybit', exchange2: 'OKX', spreadPercent: '0.18' });
+    
+    await storage.createTrade({ pair: 'BTC/USDT', status: 'active', profit: '12.50' });
+    await storage.createTrade({ pair: 'ETH/USDT', status: 'stopped', profit: '5.20' });
+  }
 
   return httpServer;
 }
