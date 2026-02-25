@@ -4,8 +4,64 @@ import { SpreadTable } from "@/components/dashboard/SpreadTable";
 import { ActiveTrades } from "@/components/dashboard/ActiveTrades";
 import { ApiKeysPanel } from "@/components/dashboard/ApiKeysPanel";
 import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
+  const [isBotRunning, setIsBotRunning] = useState(false);
+  const [tickerData, setTickerData] = useState<any[]>([]);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === "bot_status") {
+        setIsBotRunning(data.payload.isRunning);
+      } else if (data.type === "ticker") {
+        setTickerData(prev => {
+          const filtered = prev.filter(t => t.pair !== data.payload.pair);
+          return [data.payload, ...filtered].slice(0, 10);
+        });
+      }
+    };
+
+    return () => ws.close();
+  }, []);
+
+  const toggleBot = async () => {
+    const endpoint = isBotRunning ? "/api/bot/stop" : "/api/bot/start";
+    try {
+      const res = await fetch(endpoint, { method: "POST" });
+      if (!res.ok) {
+        const err = await res.json();
+        toast({
+          title: "Ошибка",
+          description: err.message,
+          variant: "destructive"
+        });
+        return;
+      }
+      const data = await res.json();
+      if (data.success) {
+        if (!isBotRunning) {
+          toast({
+            title: "Система запущена",
+            description: "WebSocket соединение с Binance установлено.",
+          });
+        }
+      }
+    } catch (e) {
+      toast({
+        title: "Ошибка соединения",
+        description: "Не удалось изменить состояние бота.",
+        variant: "destructive"
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen scanlines relative pb-20">
       {/* Top ambient glow */}
@@ -30,7 +86,7 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
             >
-              <SpreadTable />
+              <SpreadTable realTimeData={isBotRunning ? tickerData : []} isBotRunning={isBotRunning} />
             </motion.section>
 
             <motion.section 
@@ -39,7 +95,7 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
-              <ActiveTrades />
+              <ActiveTrades isBotRunning={isBotRunning} onToggle={toggleBot} />
             </motion.section>
           </div>
 

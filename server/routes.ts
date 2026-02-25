@@ -3,11 +3,83 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { WebSocketServer, WebSocket } from "ws";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+  let isBotRunning = false;
+  let binanceWs: WebSocket | null = null;
+
+  const broadcast = (data: any) => {
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(JSON.stringify(data));
+      }
+    });
+  };
+
+  const startBinanceFeed = () => {
+    if (binanceWs) return;
+    
+    // Binance Futures WebSocket URL
+    binanceWs = new WebSocket("wss://fstream.binance.com/ws/btcusdt@ticker");
+
+    binanceWs.on("message", (data) => {
+      if (!isBotRunning) return;
+      
+      const ticker = JSON.parse(data.toString());
+      // Map Binance 'q' (quantity/volume) or 'p' (price change) to dummy spreads for visualization
+      const spreadData = {
+        pair: ticker.s,
+        price: ticker.c,
+        spread: (Math.random() * 0.5).toFixed(2), // Randomized for demo spread visualization
+        exchange1: "Binance",
+        exchange2: "Bybit",
+        timestamp: new Date().toISOString()
+      };
+
+      broadcast({ type: "ticker", payload: spreadData });
+    });
+
+    binanceWs.on("close", () => {
+      binanceWs = null;
+      if (isBotRunning) setTimeout(startBinanceFeed, 5000);
+    });
+  };
+
+  const stopBinanceFeed = () => {
+    if (binanceWs) {
+      binanceWs.close();
+      binanceWs = null;
+    }
+  };
+
+  wss.on("connection", (ws) => {
+    ws.send(JSON.stringify({ type: "bot_status", payload: { isRunning: isBotRunning } }));
+  });
+
+  app.post("/api/bot/start", async (req, res) => {
+    const keys = await storage.getApiKeys();
+    if (keys.length === 0) {
+      return res.status(400).json({ message: "Сначала введите API ключи" });
+    }
+    
+    isBotRunning = true;
+    startBinanceFeed();
+    broadcast({ type: "bot_status", payload: { isRunning: true } });
+    res.json({ success: true });
+  });
+
+  app.post("/api/bot/stop", (req, res) => {
+    isBotRunning = false;
+    stopBinanceFeed();
+    broadcast({ type: "bot_status", payload: { isRunning: false } });
+    res.json({ success: true });
+  });
   
   app.get(api.exchanges.list.path, async (req, res) => {
     const data = await storage.getExchanges();

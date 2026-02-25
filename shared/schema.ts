@@ -1,4 +1,4 @@
-import { pgTable, text, serial, numeric, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, numeric, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -31,12 +31,13 @@ export const apiKeys = pgTable("api_keys", {
   exchange: text("exchange").notNull(),
   apiKey: text("api_key").notNull(),
   apiSecret: text("api_secret").notNull(),
+  isVerified: boolean("is_verified").default(false),
 });
 
 export const insertExchangeSchema = createInsertSchema(exchanges).omit({ id: true, lastChecked: true });
 export const insertSpreadSchema = createInsertSchema(spreads).omit({ id: true, timestamp: true });
 export const insertTradeSchema = createInsertSchema(trades).omit({ id: true, startTime: true });
-export const insertApiKeySchema = createInsertSchema(apiKeys).omit({ id: true });
+export const insertApiKeySchema = createInsertSchema(apiKeys).omit({ id: true, isVerified: true });
 
 export type Exchange = typeof exchanges.$inferSelect;
 export type InsertExchange = z.infer<typeof insertExchangeSchema>;
@@ -48,3 +49,13 @@ export type ApiKey = typeof apiKeys.$inferSelect;
 export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
 
 export type UpdateTradeRequest = Partial<InsertTrade>;
+
+export const WS_EVENTS = {
+  TICKER: 'ticker',
+  BOT_STATUS: 'bot_status',
+} as const;
+
+export interface WsMessage<T = unknown> {
+  type: keyof typeof WS_EVENTS;
+  payload: T;
+}

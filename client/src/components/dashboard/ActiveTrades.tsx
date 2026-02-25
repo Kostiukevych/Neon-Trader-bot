@@ -4,17 +4,9 @@ import { CyberButton } from "@/components/ui/cyber-button";
 import { Play, Square, TrendingUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-export function ActiveTrades() {
+export function ActiveTrades({ isBotRunning, onToggle }: { isBotRunning: boolean, onToggle: () => void }) {
   const { data: trades, isLoading } = useTrades();
-  const { mutate: startTrade, isPending: isStarting } = useStartTrade();
   const { mutate: stopTrade, isPending: isStopping } = useStopTrade();
-
-  const handleStartRandomTrade = () => {
-    // Generate a random pair for the demo
-    const pairs = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "ADA/USDT", "XRP/USDT"];
-    const randomPair = pairs[Math.floor(Math.random() * pairs.length)];
-    startTrade(randomPair);
-  };
 
   return (
     <CyberCard title="ACTIVE_OPERATIONS" variant="default" className="border-white/20">
@@ -23,14 +15,15 @@ export function ActiveTrades() {
           Executing Algorithms
         </h4>
         <CyberButton 
-          variant="cyan" 
+          variant={isBotRunning ? "red" : "cyan"} 
           size="sm" 
-          onClick={handleStartRandomTrade}
-          disabled={isStarting}
+          onClick={onToggle}
           className="flex items-center gap-2"
         >
-          {isStarting ? (
-            <span className="animate-pulse">INITIALIZING...</span>
+          {isBotRunning ? (
+            <>
+              <Square className="w-3 h-3 fill-current" /> СТОП ТОРГОВЛИ
+            </>
           ) : (
             <>
               <Play className="w-3 h-3 fill-current" /> СТАРТ АВТО-ТОРГОВЛИ
