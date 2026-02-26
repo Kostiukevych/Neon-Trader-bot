@@ -6,18 +6,14 @@ const isPaid = true;
 function App() {
   useEffect(() => {
     if (isPaid) {
-      // Load the script dynamically
-      const script = document.createElement('script');
-      script.src = '/src/script.js';
-      script.type = 'module';
-      script.async = true;
-      document.body.appendChild(script);
-
-      return () => {
-        if (document.body.contains(script)) {
-          document.body.removeChild(script);
+      // Import the script directly as a module to ensure it runs in the Vite environment
+      import('./script.js').then(module => {
+        if (module.initializeLegacyScript) {
+          module.initializeLegacyScript();
         }
-      };
+      }).catch(err => {
+        console.error('Failed to load legacy script:', err);
+      });
     }
   }, []);
 

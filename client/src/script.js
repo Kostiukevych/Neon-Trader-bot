@@ -112,12 +112,22 @@ function applyColors() {
 
 // Initialize
 export function initializeLegacyScript() {
+    console.log('Initializing Legacy Script...');
     applyColors();
     checkAuth();
     initLanguage();
     initPairs();
     initToggles();
     loadLogs();
+    
+    // Add menu toggle functionality
+    const menuToggle = document.getElementById('menu-toggle');
+    const sidebar = document.getElementById('sidebar');
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('active');
+        });
+    }
 }
 
 if (typeof window !== 'undefined') {
