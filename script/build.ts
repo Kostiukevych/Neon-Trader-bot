@@ -1,67 +1,37 @@
-import { build as esbuild } from "esbuild";
-import { build as viteBuild } from "vite";
-import { rm, readFile } from "fs/promises";
+import fs from 'fs'
+import path from 'path'
 
-// server deps to bundle to reduce openat(2) syscalls
-// which helps cold start times
-const allowlist = [
-  "@google/generative-ai",
-  "axios",
-  "connect-pg-simple",
-  "cors",
-  "date-fns",
-  "drizzle-orm",
-  "drizzle-zod",
-  "express",
-  "express-rate-limit",
-  "express-session",
-  "jsonwebtoken",
-  "memorystore",
-  "multer",
-  "nanoid",
-  "nodemailer",
-  "openai",
-  "passport",
-  "passport-local",
-  "pg",
-  "stripe",
-  "uuid",
-  "ws",
-  "xlsx",
-  "zod",
-  "zod-validation-error",
-];
+console.log('📦 Building project...')
 
-async function buildAll() {
-  await rm("dist", { recursive: true, force: true });
-
-  console.log("building client...");
-  await viteBuild();
-
-  console.log("building server...");
-  const pkg = JSON.parse(await readFile("package.json", "utf-8"));
-  const allDeps = [
-    ...Object.keys(pkg.dependencies || {}),
-    ...Object.keys(pkg.devDependencies || {}),
-  ];
-  const externals = allDeps.filter((dep) => !allowlist.includes(dep));
-
-  await esbuild({
-    entryPoints: ["server/index.ts"],
-    platform: "node",
-    bundle: true,
-    format: "cjs",
-    outfile: "dist/index.cjs",
-    define: {
-      "process.env.NODE_ENV": '"production"',
-    },
-    minify: true,
-    external: externals,
-    logLevel: "info",
-  });
+// Создаем папку dist если её нет
+if (!fs.existsSync('dist')) {
+    fs.mkdirSync('dist', { recursive: true })
+}
+if (!fs.existsSync('dist/public')) {
+    fs.mkdirSync('dist/public', { recursive: true })
 }
 
-buildAll().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Копируем index.html
+if (fs.existsSync('client/index.html')) {
+    fs.copyFileSync('client/index.html', 'dist/public/index.html')
+    console.log('✅ Copied index.html')
+} else {
+    console.error('❌ client/index.html not found!')
+    process.exit(1)
+}
+
+// Копируем server файл (сборка сервера)
+import { build } from 'esbuild'
+
+await build({
+    entryPoints: ['server/index.ts'],
+    bundle: true,
+    platform: 'node',
+    target: 'node20',
+    format: 'esm',
+    outfile: 'dist/index.js',
+    external: ['express', 'ws', 'fs', 'path', 'url'],
+})
+
+console.log('✅ Built server')
+console.log('\n🚀 Build complete!')
