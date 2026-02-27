@@ -46,10 +46,10 @@ function App() {
 
       {/* Language selector */}
       <div className="lang-selector">
-          <div className="lang-btn active" data-lang="en">EN</div>
-          <div className="lang-btn" data-lang="ru">RU</div>
-          <div className="lang-btn" data-lang="fr">FR</div>
-          <div className="lang-btn" data-lang="de">DE</div>
+          <button className="lang-btn active" data-lang="en" onClick={() => (window as any).switchLanguage('en')}>EN</button>
+          <button className="lang-btn" data-lang="ru" onClick={() => (window as any).switchLanguage('ru')}>RU</button>
+          <button className="lang-btn" data-lang="fr" onClick={() => (window as any).switchLanguage('fr')}>FR</button>
+          <button className="lang-btn" data-lang="de" onClick={() => (window as any).switchLanguage('de')}>DE</button>
       </div>
 
       {/* Menu button */}
@@ -79,9 +79,13 @@ function App() {
               <h2 className="neon-text neon-blue" data-lang="fr">MENU</h2>
               <h2 className="neon-text neon-blue" data-lang="de">MENÜ</h2>
 
-              <div className="menu-section">
+              <div className="menu-section flex flex-col items-center gap-2">
+                  <div className="w-16 h-16 rounded-full border-2 border-cyan-400 overflow-hidden bg-slate-800 flex items-center justify-center">
+                      <span className="text-2xl text-cyan-400">👤</span>
+                  </div>
                   <h3 className="neon-text neon-pink" data-lang="en">🤖 BOT MODES</h3>
                   <h3 className="neon-text neon-pink" data-lang="ru">🤖 РЕЖИМЫ БОТА</h3>
+                  {/* ... rest of menu-section ... */}
 
                   <div className="bot-toggle-container">
                       <span className="bot-label" data-lang="en">Signal Bot</span>

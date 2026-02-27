@@ -65,7 +65,7 @@ export async function registerRoutes(
   app.post("/api/bot/start", async (req, res) => {
     const keys = await storage.getApiKeys();
     if (keys.length === 0) {
-      return res.status(400).json({ message: "Сначала введите API ключи" });
+      return res.status(400).json({ message: "Сначала введите API ключи и подключите биржи" });
     }
     
     isBotRunning = true;

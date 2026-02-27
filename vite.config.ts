@@ -6,11 +6,6 @@ export default defineConfig({
   build: {
     outDir: '../dist/public',
     emptyOutDir: true,
-    rollupOptions: {
-      input: {
-        main: resolve(__dirname, 'client/index.html'),
-      },
-    },
   },
   server: {
     host: '0.0.0.0',
