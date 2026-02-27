@@ -43,8 +43,8 @@ function App() {
       <div className="glow-orb"></div>
 
       <div className="lang-selector">
-          <button className="lang-btn active" data-lang="en">EN</button>
-          <button className="lang-btn" data-lang="ru">RU</button>
+          <button className="lang-btn" data-lang="en">EN</button>
+          <button className="lang-btn" data-lang="ua">UA</button>
           <button className="lang-btn" data-lang="fr">FR</button>
           <button className="lang-btn" data-lang="de">DE</button>
       </div>
@@ -62,11 +62,16 @@ function App() {
           </div>
 
           <div className="sidebar-content hidden" id="main-sidebar">
-              <div className="menu-section flex flex-col items-center gap-2 mb-6">
-                  <div className="w-20 h-20 rounded-full border-2 border-cyan-400 overflow-hidden bg-slate-800 flex items-center justify-center shadow-[0_0_20px_rgba(0,255,255,0.4)]">
-                      <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=cryptobot" alt="avatar" className="w-full h-full object-cover" />
+              <div className="menu-section flex flex-col items-center gap-2 mb-6" id="profileSection">
+                  <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'linear-gradient(45deg, var(--color-primary), var(--color-secondary))', margin: '0 auto', overflow: 'hidden', position: 'relative' }} id="avatarContainer">
+                      <div id="avatarPlaceholder" style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem' }}>👤</div>
+                      <img id="avatarImage" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'none' }} alt="avatar" />
                   </div>
-                  <div className="text-cyan-400 font-bold text-xs tracking-tighter mt-1 neon-text">ACTIVE OPERATOR</div>
+                  <h3 id="profileName" className="text-cyan-400 font-bold text-xs tracking-tighter mt-1 neon-text"></h3>
+                  <div className="text-[10px] text-cyan-400 opacity-50 tracking-widest" id="authStatus"></div>
+                  <div className="flex gap-2 mt-4 w-full">
+                    <button className="holo-button text-[10px] py-1 flex-1" onClick={() => (window as any).logout()} data-lang="logout">LOGOUT</button>
+                  </div>
               </div>
 
               <h2 className="neon-text neon-blue" data-lang="menu">MENU</h2>
@@ -87,6 +92,11 @@ function App() {
 
               <div className="menu-section">
                   <h3 className="neon-text neon-pink">COLOR PALETTE</h3>
+                  <div className="flex gap-2 mb-4">
+                    <div className="color-oval w-6 h-6 rounded-full border border-white/20 cursor-pointer" style={{ backgroundColor: '#00ffff' }} onClick={(e) => (window as any).setBorderColor('#00ffff', e.currentTarget)}></div>
+                    <div className="color-oval w-6 h-6 rounded-full border border-white/20 cursor-pointer" style={{ backgroundColor: '#ff00ff' }} onClick={(e) => (window as any).setBorderColor('#ff00ff', e.currentTarget)}></div>
+                    <div className="color-oval w-6 h-6 rounded-full border border-white/20 cursor-pointer" style={{ backgroundColor: '#00ff00' }} onClick={(e) => (window as any).setBorderColor('#00ff00', e.currentTarget)}></div>
+                  </div>
                   <button className="holo-button" onClick={() => (window as any).openColorPalette()}>CUSTOMIZE</button>
               </div>
 
@@ -98,8 +108,6 @@ function App() {
                       <span id="opacity-value">100%</span>
                   </div>
               </div>
-
-              <button className="holo-button logout-btn mt-auto" onClick={() => (window as any).logout()} data-lang="logout">LOGOUT</button>
           </div>
       </div>
 
@@ -151,25 +159,29 @@ function App() {
           <div id="signal-mode" className="mode-content">
               <h1 className="neon-text neon-blue" data-lang="signal">SIGNAL BOT</h1>
               <div className="pairs-carousel" id="pairs-carousel"></div>
+              <div className="volume-control my-4 flex items-center">
+                  <label className="neon-text text-xs whitespace-nowrap mr-4">VOLUME (USDT)</label>
+                  <input type="number" id="volume" defaultValue="200" className="auth-input w-32 mb-0" />
+              </div>
               <div id="prices-grid" className="prices-grid"></div>
-              <div className="spread-container">
+              <div className="spread-container mt-8">
                   <h2 className="neon-text neon-pink">MARKET ANALYSIS</h2>
-                  <div id="spread-content"></div>
+                  <div id="spread-content" className="glass-card p-4 rounded-xl min-h-[100px] overflow-x-auto"></div>
               </div>
           </div>
 
-          <div id="charts-mode" className="mode-content">
+          <div id="charts-mode" className="mode-content mt-8">
               <h1 className="neon-text neon-pink" data-lang="charts">CHARTS</h1>
-              <div className="chart-container glass-card p-4 rounded-xl mt-4" style={{ height: '400px' }}>
-                  <iframe 
-                    src="https://s.tradingview.com/widgetembed/?frameElementId=tradingview_76d4d&symbol=BINANCE:BTCUSDT&interval=D&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=1&saveimage=1&toolbarbg=f1f3f6&studies=[]&theme=dark&style=1&timezone=Etc%2FUTC&studies_overrides={}&overrides={}&enabled_features=[]&disabled_features=[]&locale=en&utm_source=localhost&utm_medium=widget&utm_campaign=chart&utm_term=BINANCE%3ABTCUSDT"
-                    width="100%"
-                    height="100%"
-                    frameBorder="0"
-                    allowTransparency={true}
-                    scrolling="no"
-                    allowFullScreen={true}
-                  ></iframe>
+              <div className="chart-controls flex gap-4 my-4">
+                  <select id="chartInterval" className="auth-input w-32 py-1">
+                      <option value="1m">1m</option>
+                      <option value="5m">5m</option>
+                      <option value="15m">15m</option>
+                      <option value="1h">1h</option>
+                  </select>
+              </div>
+              <div className="chart-container glass-card p-4 rounded-xl" style={{ height: '400px' }}>
+                  <canvas id="chart"></canvas>
               </div>
           </div>
       </div>
