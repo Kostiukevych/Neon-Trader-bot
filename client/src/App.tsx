@@ -91,6 +91,44 @@ function App() {
               </div>
 
               <div className="menu-section">
+                  <h3 className="neon-text neon-pink">TRADING BOT</h3>
+                  <div className="bot-toggle-container">
+                      <span className="bot-label">Status</span>
+                      <div className="toggle-switch" id="trading-bot-toggle">
+                          <div className="toggle-track">
+                              <span className="toggle-text on-text">ON</span>
+                              <span className="toggle-text off-text">OFF</span>
+                              <div className="toggle-handle"></div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+
+              <div className="menu-section">
+                  <h3 className="neon-text neon-blue">API MANAGEMENT</h3>
+                  <select id="exNameDropdown" className="auth-input mb-2">
+                      <option value="">Select Exchange</option>
+                      <option value="binance">Binance</option>
+                      <option value="bybit">Bybit</option>
+                      <option value="okx">OKX</option>
+                      <option value="huobi">Huobi</option>
+                      <option value="mexc">MEXC</option>
+                      <option value="gateio">Gate.io</option>
+                      <option value="kucoin">KuCoin</option>
+                      <option value="kraken">Kraken</option>
+                      <option value="bitget">Bitget</option>
+                      <option value="coinbase">Coinbase</option>
+                  </select>
+                  <div id="apiFields" className="hidden">
+                      <input type="password" placeholder="API KEY" id="apiKey" className="auth-input" />
+                      <input type="password" placeholder="API SECRET" id="apiSecret" className="auth-input" />
+                      <input type="password" placeholder="Passphrase (optional)" id="apiPassphrase" className="auth-input" />
+                      <button className="holo-button w-full mt-2" id="saveKeyBtn">SAVE KEY</button>
+                  </div>
+                  <div id="keysList" className="mt-4 text-[10px] text-cyan-400 opacity-70"></div>
+              </div>
+
+              <div className="menu-section">
                   <h3 className="neon-text neon-pink">COLOR PALETTE</h3>
                   <div className="flex gap-2 mb-4">
                     <div className="color-oval w-6 h-6 rounded-full border border-white/20 cursor-pointer" style={{ backgroundColor: '#00ffff' }} onClick={(e) => (window as any).setBorderColor('#00ffff', e.currentTarget)}></div>
@@ -157,7 +195,16 @@ function App() {
           </div>
 
           <div id="signal-mode" className="mode-content">
-              <h1 className="neon-text neon-blue" data-lang="signal">SIGNAL BOT</h1>
+              <div className="flex justify-between items-center">
+                  <h1 className="neon-text neon-blue" data-lang="signal">SIGNAL BOT</h1>
+                  <div className="flex gap-4">
+                      <button className="holo-button text-xs py-1 px-4 active" onClick={() => (window as any).switchMode('signal')}>SIGNALS</button>
+                      <button className="holo-button text-xs py-1 px-4" onClick={() => (window as any).switchMode('trading')}>TRADING</button>
+                  </div>
+              </div>
+              <div id="live-data-stream" className="glass-card p-2 my-4 h-24 overflow-y-auto font-mono text-[10px] text-cyan-400 border border-cyan-400/30">
+                  <div>Waiting for price stream...</div>
+              </div>
               <div className="pairs-carousel" id="pairs-carousel"></div>
               <div className="volume-control my-4 flex items-center">
                   <label className="neon-text text-xs whitespace-nowrap mr-4">VOLUME (USDT)</label>

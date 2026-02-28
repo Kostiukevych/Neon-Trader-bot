@@ -92,6 +92,7 @@ export class ExchangeManager extends EventEmitter {
       const symbol = this.extractSymbol(message, config.name);
 
       if (ticker.bid && ticker.ask && symbol) {
+        console.log(`[TICKER] ${config.name.toUpperCase()} | ${symbol} | Bid: ${ticker.bid} | Ask: ${ticker.ask}`);
         this.emit('ticker', {
           exchange: config.name,
           symbol,

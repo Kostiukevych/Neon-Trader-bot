@@ -44,9 +44,10 @@ function initWebSocket() {
   ws.onmessage = (event) => {
     try {
       const message = JSON.parse(event.data);
+      if (message.type === 'PONG') return;
       handleMessage(message);
     } catch (error) {
-      console.error('Ошибка парсинга сообщения:', error);
+      // Silently ignore non-JSON or invalid messages to avoid console noise
     }
   };
 
@@ -89,6 +90,11 @@ function handleMessage(message) {
     case 'STATUS':
       updateBotStatus(message.running);
       updateExchangeCount(message.exchanges);
+      sendCommand({ action: 'GET_KEYS' });
+      break;
+
+    case 'TICKER':
+      updateLiveStream(message.data);
       break;
 
     case 'KEYS_LIST':
@@ -129,6 +135,16 @@ function playSignalSound() {
   audio.play().catch(() => {});
 }
 
+function updateLiveStream(data) {
+  const stream = document.getElementById('live-data-stream');
+  if (stream) {
+    const div = document.createElement('div');
+    div.textContent = `[${new Date(data.timestamp).toLocaleTimeString()}] ${data.exchange.toUpperCase()} | ${data.symbol} | B: ${data.bid} | A: ${data.ask}`;
+    stream.prepend(div);
+    if (stream.children.length > 50) stream.lastChild.remove();
+  }
+}
+
 // Обновление карточек
 function updateCards() {
   if (!cardsContainer) return;
@@ -144,7 +160,10 @@ function updateCards() {
     return;
   }
 
-  const html = signals.slice(0, 12).map(signal => `
+  const html = signals.slice(0, 12).map(signal => {
+    const fee = 0.001 * 2; // Approx 0.1% per exchange
+    const netProfit = signal.profit - (fee * 100);
+    return `
     <div class="card">
       <h2>${signal.symbol}</h2>
       <div style="display: flex; justify-content: space-between; margin: 15px 0;">
@@ -159,14 +178,21 @@ function updateCards() {
           <div>$${signal.sellPrice.toFixed(2)}</div>
         </div>
       </div>
-      <div class="profit" style="color: ${signal.profit > 1 ? '#00ff00' : 'var(--neon-color)'}">
-        +${signal.profit}%
+      <div class="profit-calc" style="font-size: 0.8rem; margin-bottom: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5px;">
+        <div style="display: flex; justify-content: space-between;">
+            <span>Gross Spread:</span>
+            <span>${signal.profit}%</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>Est. Fees:</span>
+            <span>${(fee * 100).toFixed(2)}%</span>
+        </div>
       </div>
-      <div style="font-size: 0.7rem; color: #666; margin-top: 10px;">
-        Уверенность: ${signal.confidence || 80}%
+      <div class="profit" style="color: ${netProfit > 0 ? '#00ff00' : '#ff003c'}">
+        Net: +${netProfit.toFixed(3)}%
       </div>
     </div>
-  `).join('');
+  `}).join('');
 
   cardsContainer.innerHTML = html;
 }
@@ -238,7 +264,7 @@ function updateStats() {
           </div>
           <div class="stat-item">
             <span>Бирж:</span>
-            <span class="stat-value">${stats.exchanges}</span>
+            <span class="stat-value" id="exchange-count">${stats.exchanges}</span>
           </div>
           <div class="stat-item">
             <span>Аптайм:</span>
@@ -270,12 +296,28 @@ function updateConnectionStatus(connected) {
 
 // Обновление статуса бота
 function updateBotStatus(running) {
+  const signalToggle = document.getElementById('signal-bot-toggle');
+  if (signalToggle) {
+    if (running) {
+      signalToggle.classList.add('active');
+    } else {
+      signalToggle.classList.remove('active');
+    }
+  }
+
   const startBtn = document.getElementById('startBtn');
   const stopBtn = document.getElementById('stopBtn');
 
   if (startBtn && stopBtn) {
     startBtn.style.display = running ? 'none' : 'block';
     stopBtn.style.display = running ? 'block' : 'none';
+  }
+}
+
+function updateExchangeCount(count) {
+  const exchangeCountElement = document.getElementById('exchange-count');
+  if (exchangeCountElement) {
+    exchangeCountElement.textContent = count;
   }
 }
 
@@ -295,8 +337,51 @@ function updateKeysList(keys) {
   }
 }
 
+function switchMode(mode) {
+  const signalMode = document.getElementById('signal-mode');
+  const chartsMode = document.getElementById('charts-mode');
+  if (mode === 'signal') {
+    signalMode.classList.remove('hidden');
+    chartsMode.classList.add('hidden');
+  } else if (mode === 'trading') {
+    // Open trading dashboard in new tab as per requirements
+    window.open('/trading-dashboard', '_blank');
+  }
+}
+window.switchMode = switchMode;
+
 // Настройка обработчиков событий
 function setupEventListeners() {
+  const exDropdown = document.getElementById('exNameDropdown');
+  const apiFields = document.getElementById('apiFields');
+  
+  exDropdown?.addEventListener('change', (e) => {
+    if (e.target.value) {
+      apiFields?.classList.remove('hidden');
+    } else {
+      apiFields?.classList.add('hidden');
+    }
+  });
+
+  const tradingToggle = document.getElementById('trading-bot-toggle');
+  tradingToggle?.addEventListener('click', () => {
+    tradingToggle.classList.toggle('active');
+    if (tradingToggle.classList.contains('active')) {
+      window.open('/trading-dashboard', '_blank');
+    }
+  });
+
+  const signalToggle = document.getElementById('signal-bot-toggle');
+  signalToggle?.addEventListener('click', () => {
+    signalToggle.classList.toggle('active');
+    const isActive = signalToggle.classList.contains('active');
+    if (isActive) {
+      sendCommand({ action: 'START_BOT' });
+    } else {
+      sendCommand({ action: 'STOP_BOT' });
+    }
+  });
+
   // Кнопки управления ботом
   document.getElementById('startBtn')?.addEventListener('click', () => {
     sendCommand({ action: 'START_BOT' });
@@ -307,14 +392,15 @@ function setupEventListeners() {
   });
 
   // Сохранение ключей
-  document.getElementById('saveKeyBtn')?.addEventListener('click', () => {
-    const exchange = document.getElementById('exName').value.trim();
+  const saveBtn = document.getElementById('saveKeyBtn');
+  saveBtn?.addEventListener('click', () => {
+    const exchange = document.getElementById('exNameDropdown').value;
     const key = document.getElementById('apiKey').value.trim();
     const secret = document.getElementById('apiSecret').value.trim();
     const passphrase = document.getElementById('apiPassphrase').value.trim();
 
     if (!exchange || !key || !secret) {
-      showNotification('Заполните все обязательные поля', 'warning');
+      showNotification('Please fill required fields', 'warning');
       return;
     }
 
@@ -327,7 +413,6 @@ function setupEventListeners() {
     });
 
     // Очистка полей
-    document.getElementById('exName').value = '';
     document.getElementById('apiKey').value = '';
     document.getElementById('apiSecret').value = '';
     document.getElementById('apiPassphrase').value = '';
@@ -335,7 +420,7 @@ function setupEventListeners() {
 
   // Удаление ключа
   document.getElementById('deleteKeyBtn')?.addEventListener('click', () => {
-    const exchange = document.getElementById('exName').value.trim();
+    const exchange = document.getElementById('exNameDropdown').value;
     if (exchange) {
       sendCommand({ action: 'DELETE_KEY', exchange });
     }
