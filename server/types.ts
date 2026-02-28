@@ -13,6 +13,8 @@ export interface ArbitrageSignal {
   sellPrice: number;
   volume24h?: number;
   confidence?: number;
+  timestamp?: number;
+  id?: string;
 }
 
 export interface ExchangeConfig {
@@ -24,10 +26,11 @@ export interface ExchangeConfig {
   pingMessage?: any;
   subscriptionMsg: (symbol: string) => any;
   parseTicker: (data: any) => { bid: number; ask: number };
+  requiresPassphrase?: boolean;
 }
 
 export interface ApiKeys {
   key: string;
   secret: string;
-  passphrase?: string; // Для некоторых бирж (OKX, KuCoin)
+  passphrase?: string;
 }

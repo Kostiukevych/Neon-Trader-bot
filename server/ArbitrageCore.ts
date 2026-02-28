@@ -1,8 +1,8 @@
 import { EventEmitter } from 'events';
-import { ExchangeManager } from './ExchangeManager';
-import { PriceCache } from './PriceCache';
-import { SYMBOLS, PROFIT_THRESHOLD } from './config';
-import { ArbitrageSignal } from './types';
+import { ExchangeManager } from './ExchangeManager.js';
+import { PriceCache } from './PriceCache.js';
+import { SYMBOLS, PROFIT_THRESHOLD } from './config.js';
+import { ArbitrageSignal } from './types.js';
 
 export class ArbitrageCore extends EventEmitter {
   private priceCache: PriceCache;
@@ -46,7 +46,6 @@ export class ArbitrageCore extends EventEmitter {
     let bestBuy = { exchange: '', price: Infinity };
     let bestSell = { exchange: '', price: -Infinity };
 
-    // Находим лучшую цену покупки и продажи
     for (const [exchange, data] of prices) {
       if (data.ask < bestBuy.price) {
         bestBuy = { exchange, price: data.ask };
@@ -56,10 +55,8 @@ export class ArbitrageCore extends EventEmitter {
       }
     }
 
-    // Если это одна и та же биржа - пропускаем
     if (bestBuy.exchange === bestSell.exchange) return;
 
-    // Рассчитываем прибыль
     const profit = ((bestSell.price - bestBuy.price) / bestBuy.price) * 100;
 
     if (profit > PROFIT_THRESHOLD) {
@@ -76,26 +73,20 @@ export class ArbitrageCore extends EventEmitter {
   }
 
   private calculateConfidence(prices: Map<string, any>): number {
-    // Расчет уверенности на основе количества источников
-    const baseConfidence = Math.min(prices.size / 5, 1) * 100;
-
-    // Дополнительно можно добавить анализ объема, волатильности и т.д.
-    return baseConfidence;
+    return Math.min(prices.size / 5, 1) * 100;
   }
 
   private emitSignal(signal: ArbitrageSignal): void {
     const key = `${signal.symbol}-${signal.buyEx}-${signal.sellEx}`;
     const lastSignal = this.lastSignals.get(key);
 
-    // Проверяем, не было ли недавно сигнала по этой паре
     if (lastSignal) {
       const timeSinceLastSignal = Date.now() - (lastSignal as any).timestamp;
       if (timeSinceLastSignal < this.minSignalInterval) {
-        return; // Слишком часто
+        return;
       }
     }
 
-    // Добавляем временную метку
     const signalWithTimestamp = {
       ...signal,
       timestamp: Date.now(),

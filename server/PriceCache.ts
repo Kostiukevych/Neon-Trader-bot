@@ -1,11 +1,15 @@
-import { PriceData } from './types';
+export interface PriceData {
+  bid: number;
+  ask: number;
+  timestamp: number;
+}
 
 export class PriceCache {
   private storage: Map<string, Map<string, PriceData>> = new Map();
-  private maxAge = 5000; // 5 секунд
+  private maxAge: number;
 
-  constructor(maxAge?: number) {
-    if (maxAge) this.maxAge = maxAge;
+  constructor(maxAge: number = 5000) {
+    this.maxAge = maxAge;
   }
 
   update(symbol: string, exchange: string, bid: number, ask: number): void {
@@ -28,7 +32,6 @@ export class PriceCache {
     const data = exchangeMap.get(exchange);
     if (!data) return null;
 
-    // Проверка на устаревание
     if (Date.now() - data.timestamp > this.maxAge) {
       exchangeMap.delete(exchange);
       return null;

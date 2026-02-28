@@ -1,8 +1,8 @@
 import WebSocket from 'ws';
 import zlib from 'zlib';
 import { EventEmitter } from 'events';
-import { EXCHANGES, RECONNECT_DELAY } from './config';
-import { ExchangeConfig, PriceData } from './types';
+import { EXCHANGES, RECONNECT_DELAY } from './config.js';
+import { ExchangeConfig } from './types.js';
 
 export class ExchangeManager extends EventEmitter {
   private connections: Map<string, WebSocket> = new Map();
@@ -64,21 +64,29 @@ export class ExchangeManager extends EventEmitter {
     if (config.requiresGzip) {
       zlib.gunzip(data as Buffer, (err, decompressed) => {
         if (err) return;
-        this.processMessage(config, JSON.parse(decompressed.toString()));
+        try {
+          const message = JSON.parse(decompressed.toString());
+          this.processMessage(config, message);
+        } catch (e) {
+          // Ignore parse errors
+        }
       });
     } else {
-      this.processMessage(config, JSON.parse(data.toString()));
+      try {
+        const message = JSON.parse(data.toString());
+        this.processMessage(config, message);
+      } catch (e) {
+        // Ignore parse errors
+      }
     }
   }
 
   private processMessage(config: ExchangeConfig, message: any): void {
-    // Обработка ping
     if (message.ping) {
       this.sendPong(config.name, message.ping);
       return;
     }
 
-    // Обработка ticker данных
     try {
       const ticker = config.parseTicker(message);
       const symbol = this.extractSymbol(message, config.name);
@@ -92,19 +100,26 @@ export class ExchangeManager extends EventEmitter {
         });
       }
     } catch (error) {
-      // Не все сообщения - тикеры
+      // Not a ticker message
     }
   }
 
   private extractSymbol(message: any, exchange: string): string | null {
-    // Разные биржи хранят символ в разных местах
     if (exchange === 'binance' && message.s) {
       return `${message.s.replace('USDT', '/USDT')}`;
     }
     if (exchange === 'okx' && message.arg?.instId) {
       return message.arg.instId.replace('-', '/');
     }
-    // Добавить логику для других бирж
+    if (exchange === 'bybit' && message.data?.symbol) {
+      return `${message.data.symbol.replace('USDT', '/USDT')}`;
+    }
+    if (exchange === 'huobi' && message.ch) {
+      const match = message.ch.match(/market\.(\w+)usdt\.ticker/);
+      if (match) {
+        return `${match[1].toUpperCase()}/USDT`;
+      }
+    }
     return null;
   }
 
@@ -150,28 +165,24 @@ export class ExchangeManager extends EventEmitter {
   }
 
   private cleanupExchange(exchange: string): void {
-    // Очистка интервалов
     const pingInterval = this.pingIntervals.get(exchange);
     if (pingInterval) {
       clearInterval(pingInterval);
       this.pingIntervals.delete(exchange);
     }
 
-    // Очистка таймеров переподключения
     const reconnectTimer = this.reconnectTimers.get(exchange);
     if (reconnectTimer) {
       clearTimeout(reconnectTimer);
       this.reconnectTimers.delete(exchange);
     }
 
-    // Удаление соединения
     this.connections.delete(exchange);
   }
 
   private cleanup(): void {
     console.log('🧹 Cleaning up connections...');
 
-    // Закрыть все WebSocket соединения
     for (const [exchange, ws] of this.connections) {
       if (ws.readyState === WebSocket.OPEN) {
         ws.close();

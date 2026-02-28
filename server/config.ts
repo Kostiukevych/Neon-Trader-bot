@@ -1,4 +1,4 @@
-import { ExchangeConfig } from './types';
+import { ExchangeConfig } from './types.js';
 
 export const EXCHANGES: ExchangeConfig[] = [
   {
@@ -8,13 +8,28 @@ export const EXCHANGES: ExchangeConfig[] = [
     pingInterval: 180000,
     subscriptionMsg: (symbol: string) => ({
       method: 'SUBSCRIBE',
-      params: [`${symbol.toLowerCase()}usdt@ticker`],
+      params: [`${symbol.toLowerCase().replace('/', '')}usdt@ticker`],
       id: 1
     }),
     parseTicker: (data: any) => ({
       bid: parseFloat(data.b),
       ask: parseFloat(data.a)
-    })
+    }),
+    requiresPassphrase: false
+  },
+  {
+    name: 'bybit',
+    wsUrl: 'wss://stream.bybit.com/v5/public/spot',
+    requiresGzip: false,
+    subscriptionMsg: (symbol: string) => ({
+      op: 'subscribe',
+      args: [`tickers.${symbol.replace('/', '')}`]
+    }),
+    parseTicker: (data: any) => ({
+      bid: parseFloat(data.data.bid1Price),
+      ask: parseFloat(data.data.ask1Price)
+    }),
+    requiresPassphrase: false
   },
   {
     name: 'okx',
@@ -30,20 +45,8 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.data[0].bidPx),
       ask: parseFloat(data.data[0].askPx)
-    })
-  },
-  {
-    name: 'bybit',
-    wsUrl: 'wss://stream.bybit.com/v5/public/spot',
-    requiresGzip: false,
-    subscriptionMsg: (symbol: string) => ({
-      op: 'subscribe',
-      args: [`tickers.${symbol.replace('/', '')}`]
     }),
-    parseTicker: (data: any) => ({
-      bid: parseFloat(data.data.bid1Price),
-      ask: parseFloat(data.data.ask1Price)
-    })
+    requiresPassphrase: true
   },
   {
     name: 'huobi',
@@ -58,7 +61,8 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.tick.bid[0]),
       ask: parseFloat(data.tick.ask[0])
-    })
+    }),
+    requiresPassphrase: false
   },
   {
     name: 'mexc',
@@ -71,7 +75,8 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.data.bids[0][0]),
       ask: parseFloat(data.data.asks[0][0])
-    })
+    }),
+    requiresPassphrase: false
   },
   {
     name: 'gateio',
@@ -85,7 +90,8 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.result.highest_bid),
       ask: parseFloat(data.result.lowest_ask)
-    })
+    }),
+    requiresPassphrase: false
   },
   {
     name: 'kucoin',
@@ -98,7 +104,8 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.data.bestBid),
       ask: parseFloat(data.data.bestAsk)
-    })
+    }),
+    requiresPassphrase: true
   },
   {
     name: 'kraken',
@@ -114,7 +121,8 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.data[0].bid),
       ask: parseFloat(data.data[0].ask)
-    })
+    }),
+    requiresPassphrase: false
   },
   {
     name: 'bitget',
@@ -131,7 +139,8 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.data.bidPr),
       ask: parseFloat(data.data.askPr)
-    })
+    }),
+    requiresPassphrase: true
   },
   {
     name: 'coinbase',
@@ -145,11 +154,12 @@ export const EXCHANGES: ExchangeConfig[] = [
     parseTicker: (data: any) => ({
       bid: parseFloat(data.best_bid),
       ask: parseFloat(data.best_ask)
-    })
+    }),
+    requiresPassphrase: true
   }
 ];
 
 export const SYMBOLS = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BNB/USDT', 'XRP/USDT'];
-export const PROFIT_THRESHOLD = 0.3; // Минимальная прибыль в %
-export const MAX_POSITION_SIZE = 0.01; // Максимальный размер позиции в BTC
-export const RECONNECT_DELAY = 5000; // Задержка перед переподключением
+export const PROFIT_THRESHOLD = parseFloat(process.env.PROFIT_THRESHOLD || '0.3');
+export const MAX_POSITION_SIZE = parseFloat(process.env.MAX_POSITION_SIZE || '0.01');
+export const RECONNECT_DELAY = parseInt(process.env.WS_RECONNECT_DELAY || '5000');
