@@ -1,40 +1,16 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import fs from 'fs';
+import { fileURLToPath } from 'url';
 
-// Функция для получения порта бэкенда
-const getServerPort = () => {
-  try {
-    const portPath = path.resolve(__dirname, '../.server-port');
-    if (fs.existsSync(portPath)) {
-      return fs.readFileSync(portPath, 'utf-8').trim();
-    }
-  } catch (e) {
-    console.warn('Could not read .server-port, using default 5000');
-  }
-  return '5000';
-};
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export default defineConfig({
   plugins: [react()],
-  root: path.resolve(__dirname),
-  server: {
-    port: 3000,
-    host: '0.0.0.0',
-    strictPort: true,
-    hmr: {
-      clientPort: 443
-    },
-    proxy: {
-      '/api': { 
-        target: `http://localhost:${getServerPort()}`, 
-        changeOrigin: true 
-      },
-      '/socket.io': { 
-        target: `http://localhost:${getServerPort()}`, 
-        ws: true 
-      }
-    }
+  root: __dirname,
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true
   }
-})
+});
