@@ -1,22 +1,6 @@
-import { ExchangeConfig } from './types.js';
+import { ExchangeConfig } from './types';
 
 export const EXCHANGES: ExchangeConfig[] = [
-  {
-    name: 'binance',
-    wsUrl: 'wss://stream.binance.com:9443/ws',
-    requiresGzip: false,
-    pingInterval: 180000,
-    subscriptionMsg: (symbol: string) => ({
-      method: 'SUBSCRIBE',
-      params: [`${symbol.toLowerCase().replace('/', '')}usdt@ticker`],
-      id: 1
-    }),
-    parseTicker: (data: any) => ({
-      bid: parseFloat(data.b),
-      ask: parseFloat(data.a)
-    }),
-    requiresPassphrase: false
-  },
   {
     name: 'bybit',
     wsUrl: 'wss://stream.bybit.com/v5/public/spot',

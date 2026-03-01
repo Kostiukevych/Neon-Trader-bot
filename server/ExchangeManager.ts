@@ -1,8 +1,8 @@
 import WebSocket from 'ws';
 import zlib from 'zlib';
 import { EventEmitter } from 'events';
-import { EXCHANGES, RECONNECT_DELAY } from './config.js';
-import { ExchangeConfig } from './types.js';
+import { EXCHANGES, RECONNECT_DELAY } from './config';
+import { ExchangeConfig } from './types';
 
 export class ExchangeManager extends EventEmitter {
   private connections: Map<string, WebSocket> = new Map();

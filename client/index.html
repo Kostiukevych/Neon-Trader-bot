@@ -1,96 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NEON ARBITRAGE PRO</title>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="src/style.css">
-</head>
-<body>
-    <!-- Кнопка меню -->
-    <div class="menu-btn" onclick="window.toggleMenu()">☰</div>
-
-    <!-- Панель статистики -->
-    <div class="stats-panel" id="statsPanel">
-        <h4>СТАТИСТИКА</h4>
-        <div class="stat-item">
-            <span>Подключение:</span>
-            <span class="stat-value" id="connection-indicator" style="color: #00ff00;">●</span>
-        </div>
-        <div class="stat-item">
-            <span>Клиенты:</span>
-            <span class="stat-value">0</span>
-        </div>
-        <div class="stat-item">
-            <span>Сигналы:</span>
-            <span class="stat-value">0</span>
-        </div>
-    </div>
-
-    <!-- Боковое меню -->
-    <div class="sidebar" id="sidebar">
-        <h3>⚡ НАСТРОЙКИ</h3>
-
-        <div class="setting-item">
-            <label>Прозрачность карточек</label>
-            <input type="range" min="0" max="100" value="85" oninput="updateOpacity(this.value)">
-        </div>
-
-        <div class="setting-item">
-            <label>Неоновый цвет</label>
-            <div class="color-picker">
-                <div class="color-dot" style="background: #00f3ff" onclick="changeTheme('#00f3ff')"></div>
-                <div class="color-dot" style="background: #ff00ff" onclick="changeTheme('#ff00ff')"></div>
-                <div class="color-dot" style="background: #00ff9d" onclick="changeTheme('#00ff9d')"></div>
-                <div class="color-dot" style="background: #ff0040" onclick="changeTheme('#ff0040')"></div>
-                <div class="color-dot" style="background: #ffff00" onclick="changeTheme('#ffff00')"></div>
-                <div class="color-dot" style="background: #9d00ff" onclick="changeTheme('#9d00ff')"></div>
-            </div>
-        </div>
-
-        <div class="setting-item">
-            <label>Фоновое изображение</label>
-            <input type="file" id="bgUpload" hidden accept="image/*" onchange="updateBg(this)">
-            <button class="btn-glow" onclick="document.getElementById('bgUpload').click()">Загрузить фон</button>
-            <button class="btn-glow" onclick="document.body.style.backgroundImage = 'none'; localStorage.removeItem('bg-image')">Сбросить</button>
-        </div>
-
-        <hr style="border-color: var(--neon-color); margin: 20px 0;">
-
-        <h3>🔑 API КЛЮЧИ</h3>
-
-        <div id="keysList" style="margin-bottom: 15px; font-size: 0.8rem;"></div>
-
-        <input type="text" placeholder="Биржа (e.g. binance)" id="exName">
-        <input type="password" placeholder="API KEY" id="apiKey">
-        <input type="password" placeholder="API SECRET" id="apiSecret">
-        <input type="password" placeholder="Passphrase (опционально)" id="apiPassphrase">
-
-        <button class="btn-glow" onclick="saveKey()" id="saveKeyBtn">Сохранить ключ</button>
-        <button class="btn-glow" onclick="deleteKey()" id="deleteKeyBtn" style="border-color: #ff0000; color: #ff0000;">Удалить ключ</button>
-
-        <hr style="border-color: var(--neon-color); margin: 20px 0;">
-
-        <h3>🎮 УПРАВЛЕНИЕ</h3>
-
-        <button class="btn-glow start" onclick="startBot()" id="startBtn">🚀 ЗАПУСТИТЬ БОТА</button>
-        <button class="btn-glow stop" onclick="stopBot()" id="stopBtn" style="display: none;">🛑 ОСТАНОВИТЬ БОТА</button>
-    </div>
-
-    <!-- Карточки с сигналами -->
-    <div class="container" id="cards">
-        <div class="card">
-            <h2>BTC/USDT</h2>
-            <div class="loader"></div>
-            <p>Подключение к биржам...</p>
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1"></script>
-    <script src="https://www.chartjs.org/chartjs-chart-financial/chartjs-chart-financial.js"></script>
-    <script src="src/script.js"></script>
-</body>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neon Arbitrage Pro</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
 </html>

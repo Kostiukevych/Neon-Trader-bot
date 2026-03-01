@@ -1,8 +1,8 @@
 import { EventEmitter } from 'events';
-import { ExchangeManager } from './ExchangeManager.js';
-import { PriceCache } from './PriceCache.js';
-import { SYMBOLS, PROFIT_THRESHOLD } from './config.js';
-import { ArbitrageSignal } from './types.js';
+import { ExchangeManager } from './ExchangeManager';
+import { PriceCache } from './PriceCache';
+import { SYMBOLS, PROFIT_THRESHOLD } from './config';
+import { ArbitrageSignal } from './types';
 
 export class ArbitrageCore extends EventEmitter {
   private priceCache: PriceCache;
