@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import net from 'net';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { sequelize, initDatabase } from './database.js';
@@ -86,7 +87,7 @@ let userData: Map<number, {
   exchangeToggles: Record<string, boolean>;
   lastTickerTime: Record<string, number>;
   opportunities: any[];
-  marketPulse: any[]; // Для хранения последних 50 обновлений рынка
+  marketPulse: any[];
 }> = new Map();
 
 // Инициализация БД
@@ -94,7 +95,6 @@ await initDatabase();
 
 // Express middleware
 app.use(express.json());
-app.use(express.static(rootDir));
 
 // Auth endpoints
 app.post('/api/auth/register', async (req, res) => {
@@ -293,7 +293,6 @@ io.on('connection', (socket) => {
     socket.emit('history', userState.signalHistory.slice(-50));
   }
 
-  // Отправляем историю рыночного пульса
   if (userState.marketPulse.length > 0) {
     socket.emit('market_pulse_history', userState.marketPulse.slice(-50));
   }
@@ -372,7 +371,6 @@ io.on('connection', (socket) => {
   });
 });
 
-// Функция выполнения арбитража
 async function executeArbitrageForUser(userId: number, signal: any, keys: any) {
   const userState = userData.get(userId);
   if (!userState) return;
@@ -442,9 +440,7 @@ async function executeArbitrageForUser(userId: number, signal: any, keys: any) {
   }, 3600000);
 }
 
-// Обработка тикеров от бирж и трансляция LIVE MARKET PULSE
 core.on('ticker', (tickerData) => {
-  // Транслируем ВСЕ изменения цен без фильтрации
   const marketPulseData = {
     exchange: tickerData.exchange,
     symbol: tickerData.symbol,
@@ -454,26 +450,20 @@ core.on('ticker', (tickerData) => {
     timestamp: Date.now()
   };
 
-  // Отправляем всем пользователям
   userSockets.forEach((socket, userId) => {
     const userState = userData.get(userId);
     if (userState && userState.exchangeToggles[tickerData.exchange]) {
       userState.lastTickerTime[tickerData.exchange] = Date.now();
 
-      // Добавляем в историю пульса
       userState.marketPulse.unshift(marketPulseData);
       if (userState.marketPulse.length > 100) userState.marketPulse.pop();
 
-      // Эмитим событие для Market Monitor
       socket.emit('market_pulse', marketPulseData);
-
-      // Также отправляем для совместимости
       socket.emit('ticker_update', tickerData);
     }
   });
 });
 
-// Обработка сигналов арбитража
 core.on('signal', (signal) => {
   userSockets.forEach((socket, userId) => {
     const userState = userData.get(userId);
@@ -520,7 +510,6 @@ core.on('signal', (signal) => {
   });
 });
 
-// Периодическая проверка наличия сигналов
 setInterval(() => {
   userSockets.forEach((socket, userId) => {
     const userState = userData.get(userId);
@@ -540,7 +529,6 @@ core.on('error', ({ exchange, error }) => {
   });
 });
 
-// API endpoints
 app.get('/api/stats', (req, res) => {
   res.json({
     clients: userSockets.size,
@@ -550,29 +538,64 @@ app.get('/api/stats', (req, res) => {
   });
 });
 
-// Главная страница
-app.get('/', (req, res) => {
-  res.sendFile(path.join(rootDir, 'index.html'));
-});
+// Функция для поиска свободного порта
+function findAvailablePort(startPort: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(startPort, '0.0.0.0', () => {
+      server.close(() => {
+        resolve(startPort);
+      });
+    });
+    server.on('error', (err: any) => {
+      if (err.code === 'EADDRINUSE') {
+        // Порт занят, пробуем следующий
+        resolve(findAvailablePort(startPort + 1));
+      } else {
+        reject(err);
+      }
+    });
+  });
+}
 
-// Запуск сервера
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`
+// Запуск сервера с автоматическим поиском свободного порта
+async function startServer() {
+  try {
+    const desiredPort = parseInt(process.env.PORT || '5000');
+    const availablePort = await findAvailablePort(desiredPort);
+
+    // Запускаем сервер на динамическом порту (0 означает любой свободный)
+    server.listen(0, '0.0.0.0', () => {
+      const address = server.address();
+      const port = typeof address === 'string' ? 0 : address?.port;
+      
+      if (port) {
+        fs.writeFileSync(path.join(process.cwd(), '.server-port'), port.toString());
+        console.log(`✅ Сервер запущен на порту: ${port}`);
+      }
+
+      console.log(`
     ╔══════════════════════════════════════════════════╗
     ║     🚀 NEON ARBITRAGE PRO SERVER v4.0           ║
     ╠══════════════════════════════════════════════════╣
-    ║  Порт:        ${PORT}                                   ║
+    ║  Порт:        ${port} (динамический)                ║
     ║  Бирж:        ${EXCHANGES_LIST.length} (10 ликвидных)          ║
     ║  Порог профита: ${PROFIT_THRESHOLD}%                          ║
     ║  Пользователи: ${userSockets.size} активных                   ║
     ║  LIVE поток:   Активирован                         ║
     ║  Статус:      🟢 Запущен                          ║
     ╚══════════════════════════════════════════════════╝
-  `);
+      `);
 
-  core.start().catch(console.error);
-});
+      core.start().catch(console.error);
+    });
+  } catch (error) {
+    console.error('❌ Не удалось запустить сервер:', error);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 // Graceful shutdown
 process.on('SIGINT', async () => {
